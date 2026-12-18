@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title>Notifications</title>
+</head>
+<body>
+    <div layout:fragment="content" class="py-6 max-w-4xl mx-auto">
+        
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-extrabold text-gray-900 dark:text-white">Your Notifications</h1>
+        </div>
+
+        <div class="space-y-4">
+            <div th:each="notification : ${notifications}" class="glass rounded-xl p-4 flex justify-between items-center transition-colors" th:classappend="${!notification.isRead ? 'border-l-4 border-primary dark:border-accent' : ''}">
+                <div class="flex items-start gap-4">
+                    <div class="mt-1">
+                        <i class="fa-solid fa-bell text-xl" th:classappend="${!notification.isRead ? 'text-primary dark:text-accent' : 'text-gray-400'}"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-900 dark:text-white text-sm" th:classappend="${!notification.isRead ? 'font-bold' : ''}" th:text="${notification.message}">Message</p>
+                        <p class="text-xs text-gray-500 mt-1" th:text="${#temporals.format(notification.createdAt, 'MMM dd, yyyy HH:mm')}">Time</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <a th:if="${!notification.isRead}" th:href="@{/notifications/read/{id}(id=${notification.id})}" class="text-xs text-primary dark:text-accent hover:underline font-medium">Mark Read</a>
+                    <a th:href="@{/notifications/delete/{id}(id=${notification.id})}" class="text-gray-400 hover:text-red-500 transition-colors">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <div th:if="${#lists.isEmpty(notifications)}" class="text-center py-12 glass rounded-2xl">
+                <i class="fa-regular fa-bell-slash text-5xl text-gray-300 dark:text-gray-600 mb-4"></i>
+                <p class="text-gray-500">You're all caught up! No notifications.</p>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>

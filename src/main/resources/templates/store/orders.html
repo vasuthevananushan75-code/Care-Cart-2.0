@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title>Orders</title>
+</head>
+<body>
+    <div layout:fragment="content" class="py-6">
+        
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-extrabold text-gray-900 dark:text-white" th:text="${isAdmin != null and isAdmin ? 'Manage All Orders' : 'My Order History'}">Orders</h1>
+        </div>
+
+        <!-- Error/Success Messages -->
+        <div th:if="${error}" class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded shadow-sm" role="alert">
+            <p th:text="${error}"></p>
+        </div>
+        <div th:if="${success}" class="bg-teal-100 border-l-4 border-teal-500 text-teal-700 p-4 mb-6 rounded shadow-sm" role="alert">
+            <p th:text="${success}"></p>
+        </div>
+
+        <!-- Empty State -->
+        <div th:if="${#lists.isEmpty(orders)}" class="text-center py-12 glass rounded-2xl">
+            <i class="fa-solid fa-box-open text-6xl text-gray-300 dark:text-gray-600 mb-4"></i>
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">No orders found</h2>
+            <p class="text-gray-600 dark:text-gray-400 mb-6">You haven't placed any orders yet.</p>
+            <a th:href="@{/medicines}" th:if="${isAdmin == null || !isAdmin}" class="bg-primary hover:bg-secondary text-white px-6 py-3 rounded-md transition-colors shadow-md">
+                Start Shopping
+            </a>
+        </div>
+
+        <!-- Orders List -->
+        <div th:if="${not #lists.isEmpty(orders)}" class="space-y-6">
+            <div th:each="order : ${orders}" class="glass rounded-xl overflow-hidden">
+                <!-- Order Header -->
+                <div class="bg-gray-50 dark:bg-slate-800 px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex flex-wrap justify-between items-center gap-4">
+                    <div class="flex gap-6">
+                        <div>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider font-semibold">Order Placed</p>
+                            <p class="text-sm font-medium text-gray-900 dark:text-white" th:text="${#temporals.format(order.orderDate, 'MMM dd, yyyy HH:mm')}">Date</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider font-semibold">Total</p>
+                            <p class="text-sm font-medium text-gray-900 dark:text-white" th:text="${'$' + order.totalAmount}">$0.00</p>
+                        </div>
+                        <div th:if="${isAdmin}">
+                            <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider font-semibold">Customer</p>
+                            <p class="text-sm font-medium text-gray-900 dark:text-white" th:text="${order.user.username}">Username</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-4">
+                        <div>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider font-semibold text-right mb-1">Order # <span th:text="${order.id}"></span></p>
+                            
+                            <!-- Admin Status Update -->
+                            <form th:if="${isAdmin}" th:action="@{/orders/admin/update-status}" method="post" class="flex gap-2">
+                                <input type="hidden" name="orderId" th:value="${order.id}">
+                                <select name="status" class="text-sm rounded-md border-gray-300 dark:bg-darkcard dark:border-gray-600 dark:text-white focus:ring-primary focus:border-primary py-1">
+                                    <option value="PENDING" th:selected="${order.status == 'PENDING'}">PENDING</option>
+                                    <option value="PROCESSING" th:selected="${order.status == 'PROCESSING'}">PROCESSING</option>
+                                    <option value="SHIPPED" th:selected="${order.status == 'SHIPPED'}">SHIPPED</option>
+                                    <option value="DELIVERED" th:selected="${order.status == 'DELIVERED'}">DELIVERED</option>
+                                    <option value="CANCELLED" th:selected="${order.status == 'CANCELLED'}">CANCELLED</option>
+                                </select>
+                                <button type="submit" class="bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-white px-2 py-1 rounded text-xs font-medium transition-colors">Update</button>
+                            </form>
+                            
+                            <!-- User Status View -->
+                            <span th:if="${isAdmin == null || !isAdmin}" 
+                                  class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full"
+                                  th:classappend="${
+                                      order.status == 'DELIVERED' ? 'bg-green-100 text-green-800' : 
+                                      order.status == 'CANCELLED' ? 'bg-red-100 text-red-800' : 
+                                      order.status == 'SHIPPED' ? 'bg-blue-100 text-blue-800' : 
+                                      'bg-yellow-100 text-yellow-800'
+                                  }"
+                                  th:text="${order.status}">
+                                Status
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Order Body (Items) -->
+                <div class="px-6 py-4">
+                    <ul class="divide-y divide-gray-200 dark:divide-gray-700">
+                        <li th:each="item : ${order.items}" class="py-4 flex gap-4">
+                            <div class="w-16 h-16 bg-gray-200 dark:bg-slate-700 rounded overflow-hidden flex items-center justify-center flex-shrink-0">
+                                <i th:if="${item.medicine.imageUrl == null || item.medicine.imageUrl.isEmpty()}" class="fa-solid fa-pills text-gray-400"></i>
+                                <img th:if="${item.medicine.imageUrl != null and !item.medicine.imageUrl.isEmpty()}" th:src="${item.medicine.imageUrl}" class="w-full h-full object-cover" />
+                            </div>
+                            <div class="flex-grow">
+                                <h4 class="text-sm font-bold text-gray-900 dark:text-white" th:text="${item.medicine.name}">Medicine Name</h4>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1" th:text="${item.medicine.description}">Description...</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white" th:text="${'$' + item.unitPrice}">$0.00</p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400" th:text="${'Qty: ' + item.quantity}">Qty: 1</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="bg-gray-50 dark:bg-slate-800 px-6 py-3 border-t border-gray-200 dark:border-gray-700 text-sm">
+                    <span class="font-medium text-gray-700 dark:text-gray-300">Shipping To: </span>
+                    <span class="text-gray-600 dark:text-gray-400" th:text="${order.shippingAddress}">Address</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
